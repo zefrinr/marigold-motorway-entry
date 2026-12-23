@@ -264,6 +264,17 @@ function playerPosition() {
   return standings().findIndex((k) => k.id === 0) + 1;
 }
 
+// True when the player is driving against the racing direction: heading
+// opposed to the track tangent at the nearest sample, at real speed.
+function playerWrongWay() {
+  const p = G.karts[0];
+  if (!p || G.state !== 'racing' || p.speed < 120) return false;
+  const s = SAMPLES[p.sampleIndex % SAMPLES.length];
+  if (!s) return false;
+  const dot = Math.cos(p.angle) * s.tx + Math.sin(p.angle) * s.ty;
+  return dot < -0.35;
+}
+
 // ---------------------------------------------------------------- input ---
 const keys = new Set();
 let mouseSteer = 0;
@@ -1165,6 +1176,19 @@ function drawHUD(time) {
     ctx.fillText(G.message, viewW / 2, 63);
     ctx.textAlign = 'left';
   }
+
+  // Wrong-way warning, pulsing under the message banner.
+  if (playerWrongWay()) {
+    const pulse = 0.72 + Math.sin(time * 8) * 0.28;
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    const label = '⚠ WRONG WAY';
+    const w = ctx.measureText(label).width + 44;
+    panel(viewW / 2 - w / 2, 92, w, 48, 0.78);
+    ctx.fillStyle = 'rgba(255,92,72,' + pulse.toFixed(2) + ')';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, viewW / 2, 125);
+    ctx.textAlign = 'left';
+  }
 }
 
 function drawCountdown() {
@@ -1475,4 +1499,5 @@ window.__marigold = {
   trackPoint,
   playerLap,
   playerPosition,
+  playerWrongWay,
 };
